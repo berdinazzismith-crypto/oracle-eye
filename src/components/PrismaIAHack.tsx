@@ -306,13 +306,8 @@ export default function PrismaIAHack() {
     <div className="flex flex-col min-h-screen p-5 gap-5 bg-background">
       {/* TOP BAR */}
       <header className="flex justify-between items-center px-6 py-4 bg-card border border-border rounded-xl sticky top-0 z-50 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
-        <div className="flex items-center gap-3">
-          <div className="text-xl font-extrabold tracking-tighter bg-gradient-to-br from-foreground to-primary bg-clip-text text-transparent">
-            PRISMA ORACLE
-          </div>
-          <h1 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
-            Terminal Avançado v4.0
-          </h1>
+        <div className="text-xl font-ai font-bold tracking-tight bg-gradient-to-br from-foreground to-primary bg-clip-text text-transparent">
+          PRISMA IA
         </div>
         <div className="flex gap-6 items-center">
           <span className="font-mono font-medium text-foreground">{time.toLocaleTimeString('pt-BR')}</span>
