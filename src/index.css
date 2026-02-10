@@ -6,22 +6,22 @@
 
 @layer base {
   :root {
-    --background: 270 40% 8%;
+    --background: 0 0% 4%;
     --foreground: 220 14% 96%;
 
-    --card: 270 30% 11%;
+    --card: 0 0% 7%;
     --card-foreground: 220 14% 96%;
 
-    --popover: 270 30% 11%;
+    --popover: 0 0% 7%;
     --popover-foreground: 220 14% 96%;
 
     --primary: 263 70% 58%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 270 25% 14%;
+    --secondary: 0 0% 10%;
     --secondary-foreground: 220 14% 96%;
 
-    --muted: 270 25% 14%;
+    --muted: 0 0% 10%;
     --muted-foreground: 218 11% 65%;
 
     --accent: 263 70% 58%;
@@ -33,15 +33,15 @@
     --success: 160 76% 39%;
     --success-foreground: 0 0% 100%;
 
-    --border: 270 20% 18%;
-    --input: 270 20% 18%;
+    --border: 0 0% 15%;
+    --input: 0 0% 15%;
     --ring: 263 70% 58%;
 
     --radius: 0.75rem;
 
     /* Prisma specific tokens */
-    --surface-1: 270 30% 11%;
-    --surface-2: 270 25% 14%;
+    --surface-1: 0 0% 7%;
+    --surface-2: 0 0% 10%;
     --accent-glow: 263 70% 58%;
     --success-glow-color: 160 76% 39%;
     --danger-glow-color: 0 72% 51%;
