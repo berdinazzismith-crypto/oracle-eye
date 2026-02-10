@@ -303,7 +303,7 @@ export default function PrismaIAHack() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen p-5 gap-5 bg-gradient-to-br from-[#4A00B7] to-[#00C6FF]">
+    <div className="flex flex-col min-h-screen p-5 gap-5 bg-[#7B00FF]">
       {/* TOP BAR */}
       <header className="flex justify-between items-center px-6 py-4 bg-card border border-border rounded-xl sticky top-0 z-50 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
         <div className="flex items-center gap-3">
