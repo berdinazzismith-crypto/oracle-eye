@@ -372,17 +372,17 @@ export default function PrismaIAHack() {
           <div className={`bg-card border border-border p-6 rounded-2xl transition-shadow duration-200 ${
             activeSignalGlow ? 'shadow-[0_0_30px_hsl(var(--primary)/0.3)]' : ''
           }`}>
-            <div className="flex justify-between text-[0.7rem] font-extrabold text-muted-foreground uppercase tracking-[0.15em] mb-5">
+            <div className="flex justify-between text-[0.7rem] font-ai font-semibold text-muted-foreground uppercase tracking-[0.2em] mb-5">
               <span>SINAL ESTRATÉGICO</span>
               <span className="opacity-50">M1 / OTC</span>
             </div>
-            <div className={`text-6xl font-extrabold text-center animate-signal-in ${
+            <div className={`text-7xl font-ai font-bold text-center animate-signal-in tracking-tight ${
               analysis.signal === 'CALL' ? 'text-success' :
               analysis.signal === 'PUT' ? 'text-destructive' : 'text-border'
             }`}>
               {analysis.signal}
             </div>
-            <p className="text-center text-sm text-muted-foreground mt-2.5">{analysis.reason}</p>
+            <p className="text-center text-sm font-ai font-medium text-muted-foreground mt-3 tracking-wide">{analysis.reason}</p>
           </div>
 
           {/* LOG CARD */}
@@ -406,10 +406,10 @@ export default function PrismaIAHack() {
 
           {/* AI INSIGHT */}
           <div className="bg-card border border-border p-6 rounded-2xl">
-            <div className="text-[0.7rem] font-extrabold text-muted-foreground uppercase tracking-[0.15em] mb-5">
+            <div className="text-[0.7rem] font-ai font-semibold text-muted-foreground uppercase tracking-[0.2em] mb-5">
               PRISMA INTELLIGENCE
             </div>
-            <p className="text-sm leading-relaxed bg-secondary p-3 rounded-lg border-l-4 border-primary">
+            <p className="text-sm font-ai font-medium leading-relaxed bg-secondary p-3 rounded-lg border-l-4 border-primary tracking-wide">
               {aiInsight || 'Escaneando padrões gráficos de alta performance...'}
             </p>
           </div>
