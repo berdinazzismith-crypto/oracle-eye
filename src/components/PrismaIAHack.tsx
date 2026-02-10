@@ -254,24 +254,16 @@ export default function PrismaIAHack() {
         return;
       }
 
-      // Sinal em s=01 (depois do nascimento da vela)
-      if (s === 1) {
-        const res = signalEngine(candles, now);
-        if (res.signal !== 'WAIT') {
-          setAnalysis(res);
-          setHistory(h => [res, ...h].slice(0, 30));
-          setAiInsight(`Oracle confirmado: ${res.signal} | ${res.reason}`);
-          addLog(`ENTRADA: ${res.signal} – ${res.reason}`, 'signal');
-          // Glow 200ms
-          setActiveSignalGlow(true);
-          setTimeout(() => setActiveSignalGlow(false), 200);
-        } else {
-          setAnalysis(res);
-        }
-      }
+      // Avaliar sinal continuamente (a cada segundo)
+      const res = signalEngine(candles, now);
+      setAnalysis(res);
 
-      if (s === 10) {
-        setAnalysis({ signal: 'WAIT', reason: 'AGUARDANDO PRÓXIMA VELA...', timestamp: Date.now() });
+      if (res.signal !== 'WAIT' && (analysis.signal === 'WAIT' || analysis.reason !== res.reason)) {
+        setHistory(h => [res, ...h].slice(0, 30));
+        setAiInsight(`Oracle confirmado: ${res.signal} | ${res.reason}`);
+        addLog(`ENTRADA: ${res.signal} – ${res.reason}`, 'signal');
+        setActiveSignalGlow(true);
+        setTimeout(() => setActiveSignalGlow(false), 200);
       }
     }, 1000);
     return () => clearInterval(id);
