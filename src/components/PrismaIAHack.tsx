@@ -235,9 +235,8 @@ export default function PrismaIAHack() {
       return { signal: zeroPred, reason: `PREDITOR 0-SEG: ${zeroPred}`, timestamp: Date.now() };
     }
 
-    // 8. Fallback: oracle simples
-    if (last.color === 'VERDE') return { signal: 'CALL', reason: 'ORACLE-COMPRA', timestamp: Date.now() };
-    return { signal: 'PUT', reason: 'ORACLE-VENDA', timestamp: Date.now() };
+    // Sem sinal confirmado – aguardar
+    return { signal: 'WAIT', reason: 'AGUARDANDO CONFLUÊNCIA...', timestamp: Date.now() };
   }, [newsEvents]);
 
   // ── MAIN CLOCK ──
