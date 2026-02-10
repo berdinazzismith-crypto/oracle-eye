@@ -532,10 +532,17 @@ export default function PrismaIAHack() {
       </main>
 
       {/* FOOTER */}
-      <footer className="py-6 text-center text-[0.65rem] font-semibold text-muted-foreground uppercase tracking-[0.2em]">
-        <span className="text-success">ALTA PRECISÃO ATIVADA</span>
-        <span className="mx-2">|</span>
-        <span>PRISMA VISION ENGINE 2026</span>
+      <footer className="relative z-10 py-8 text-center flex flex-col items-center gap-2">
+        <div className="flex items-center gap-4 text-[9px] font-black text-muted-foreground/40 uppercase tracking-[0.4em]">
+          <span className="text-success/60">High Precision Enabled</span>
+          <span className="w-1 h-1 rounded-full bg-white/10"></span>
+          <span>Prisma Neural Engine v4.0.2</span>
+          <span className="w-1 h-1 rounded-full bg-white/10"></span>
+          <span>Quantum Flux 2026</span>
+        </div>
+        <div className="text-[8px] text-muted-foreground/20 font-mono tracking-widest mt-2 italic">
+          DESIGNED FOR PROFESSIONAL TRADING ENVIRONMENTS
+        </div>
       </footer>
     </div>
   );
