@@ -536,7 +536,7 @@ export default function PrismaIAHack() {
         <div className="flex items-center gap-4 text-[9px] font-black text-muted-foreground/40 uppercase tracking-[0.4em]">
           <span className="text-success/60">Alta Precisão Ativada</span>
           <span className="w-1 h-1 rounded-full bg-white/10"></span>
-          <span>Prisma Engine Neural v4.0.2</span>
+          <span>Prisma Engine Neural</span>
           <span className="w-1 h-1 rounded-full bg-white/10"></span>
           <span>Fluxo Quântico 2026</span>
         </div>
