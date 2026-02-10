@@ -47,13 +47,13 @@
     --danger-glow-color: 0 72% 51%;
     --text-secondary: 218 11% 65%;
 
-    --sidebar-background: 270 40% 8%;
+    --sidebar-background: 0 0% 4%;
     --sidebar-foreground: 220 14% 96%;
     --sidebar-primary: 263 70% 58%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 270 25% 14%;
+    --sidebar-accent: 0 0% 10%;
     --sidebar-accent-foreground: 220 14% 96%;
-    --sidebar-border: 270 20% 18%;
+    --sidebar-border: 0 0% 15%;
     --sidebar-ring: 263 70% 58%;
   }
 }
