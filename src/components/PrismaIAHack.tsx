@@ -303,11 +303,25 @@ export default function PrismaIAHack() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen p-5 gap-5 bg-background">
+    <div className="flex flex-col min-h-screen p-5 gap-5 bg-gradient-to-br from-[#4A00B7] to-[#00C6FF]">
       {/* TOP BAR */}
       <header className="flex justify-between items-center px-6 py-4 bg-card border border-border rounded-xl sticky top-0 z-50 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
-        <div className="text-xl font-ai font-bold tracking-tight bg-gradient-to-br from-foreground to-primary bg-clip-text text-transparent">
-          PRISMA IA
+        <div className="flex items-center gap-3">
+          {/* Prisma Icon */}
+          <svg width="32" height="32" viewBox="0 0 100 100" className="flex-shrink-0">
+            <defs>
+              <linearGradient id="prismaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#8b5cf6" />
+                <stop offset="50%" stopColor="#ec4899" />
+                <stop offset="100%" stopColor="#00C6FF" />
+              </linearGradient>
+            </defs>
+            <polygon points="50,5 95,90 5,90" fill="none" stroke="url(#prismaGrad)" strokeWidth="5" strokeLinejoin="round" />
+            <circle cx="50" cy="55" r="6" fill="url(#prismaGrad)" />
+          </svg>
+          <span className="text-xl font-ai font-bold tracking-tight bg-gradient-to-r from-[#8b5cf6] via-[#ec4899] to-[#00C6FF] bg-clip-text text-transparent">
+            PRISMA IA
+          </span>
         </div>
         <div className="flex gap-6 items-center">
           <span className="font-mono font-medium text-foreground">{time.toLocaleTimeString('pt-BR')}</span>
@@ -381,7 +395,7 @@ export default function PrismaIAHack() {
           </div>
 
           {/* LOG CARD */}
-          <div className="bg-[hsl(0_0%_5.1%)] border border-border p-6 rounded-2xl h-[200px] flex flex-col">
+          <div className="bg-[hsl(270_30%_11%)] border border-border p-6 rounded-2xl h-[200px] flex flex-col">
             <div className="text-[0.7rem] font-extrabold text-muted-foreground uppercase tracking-[0.15em] mb-5">
               CONSOLE DO SISTEMA
             </div>
@@ -443,7 +457,7 @@ export default function PrismaIAHack() {
       <footer className="py-6 text-center text-[0.65rem] font-semibold text-muted-foreground uppercase tracking-[0.2em]">
         <span className="text-success">ALTA PRECISÃO ATIVADA</span>
         <span className="mx-2">|</span>
-        <span>PRISMA VISION ENGINE 2026 v4.0</span>
+        <span>PRISMA VISION ENGINE 2026</span>
       </footer>
     </div>
   );
