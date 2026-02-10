@@ -328,14 +328,14 @@ export default function PrismaIAHack() {
           </div>
           <div className="flex flex-col">
             <span className="text-xl font-ai font-bold tracking-widest bg-gradient-to-r from-[#8b5cf6] via-[#ec4899] to-[#00C6FF] bg-clip-text text-transparent">
-              PRISMA AI
+              PRISMA IA
             </span>
-            <span className="text-[10px] text-muted-foreground font-mono tracking-[0.3em] uppercase opacity-70">Neural Vision System</span>
+            <span className="text-[10px] text-muted-foreground font-mono tracking-[0.3em] uppercase opacity-70">Sistema de Visão Neural</span>
           </div>
         </div>
         <div className="flex gap-8 items-center">
           <div className="flex flex-col items-end">
-            <span className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider mb-0.5">Local Time</span>
+            <span className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider mb-0.5">Hora Local</span>
             <span className="font-mono font-bold text-foreground text-sm tracking-widest">{time.toLocaleTimeString('pt-BR')}</span>
           </div>
           <div className={`flex flex-col items-center px-4 py-1.5 rounded-xl border transition-all duration-500 ${
@@ -343,9 +343,9 @@ export default function PrismaIAHack() {
               ? 'bg-success/10 border-success/30 text-success shadow-[0_0_20px_rgba(16,185,129,0.1)]'
               : 'bg-amber-500/10 border-amber-500/30 text-amber-500'
           }`}>
-            <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] mb-0.5">System Status</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] mb-0.5">Status do Sistema</span>
             <span className="text-xs font-black tracking-widest">
-              {isReadyToTrade ? 'ORACLE ACTIVE' : 'CALIBRATING'}
+              {isReadyToTrade ? 'ORACLE ATIVO' : 'CALIBRANDO'}
             </span>
           </div>
         </div>
@@ -382,7 +382,7 @@ export default function PrismaIAHack() {
                   </div>
                 </div>
                 <div className="text-center space-y-2">
-                  <h2 className="text-2xl font-ai font-bold tracking-tight text-white">System Standby</h2>
+                  <h2 className="text-2xl font-ai font-bold tracking-tight text-white">Sistema em Espera</h2>
                   <p className="text-sm text-muted-foreground max-w-[280px] mx-auto leading-relaxed">Prepare sua interface gráfica e ative o motor de visão neural.</p>
                 </div>
                 <button
@@ -392,7 +392,7 @@ export default function PrismaIAHack() {
                   <div className="absolute inset-0 bg-primary translate-y-0 group-hover:-translate-y-full transition-transform duration-300"></div>
                   <div className="absolute inset-0 bg-primary-foreground translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
                   <span className="relative z-10 text-sm tracking-[0.3em] uppercase transition-colors duration-300 group-hover:text-primary">
-                    ACTIVATE ENGINE
+                    ATIVAR MOTOR
                   </span>
                 </button>
               </div>
@@ -402,14 +402,14 @@ export default function PrismaIAHack() {
                 onClick={stop}
                 className="absolute top-6 right-6 px-5 py-2.5 bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/20 backdrop-blur-md font-bold rounded-xl text-xs tracking-widest transition-all z-10"
               >
-                STOP SESSION
+                PARAR SESSÃO
               </button>
             )}
           </div>
 
           {/* CANDLE TICKER */}
           <div className="h-28 bg-card/40 backdrop-blur-md border border-white/5 rounded-2xl flex items-end gap-2 px-8 pb-4 pt-10 overflow-x-auto relative shadow-inner">
-             <div className="absolute top-3 left-8 text-[10px] font-mono text-muted-foreground uppercase tracking-widest opacity-50">Vision Feed Analysis</div>
+             <div className="absolute top-3 left-8 text-[10px] font-mono text-muted-foreground uppercase tracking-widest opacity-50">Análise de Feed de Visão</div>
             {candles.slice(-30).map((c, i) => (
               <div
                 key={i}
@@ -438,8 +438,8 @@ export default function PrismaIAHack() {
 
             <div className="flex justify-between items-center mb-8">
               <div className="flex flex-col">
-                <span className="text-[10px] font-extrabold text-primary uppercase tracking-[0.3em]">Neural Signal</span>
-                <span className="text-xs text-muted-foreground font-mono">M1 / OTC-READY</span>
+                <span className="text-[10px] font-extrabold text-primary uppercase tracking-[0.3em]">Sinal Neural</span>
+                <span className="text-xs text-muted-foreground font-mono">M1 / PRONTO-OTC</span>
               </div>
               <div className="w-2 h-2 rounded-full bg-primary animate-pulse shadow-[0_0_10px_rgba(139,92,246,1)]"></div>
             </div>
@@ -462,7 +462,7 @@ export default function PrismaIAHack() {
           {/* LOG CARD */}
           <div className="bg-[#080808]/80 backdrop-blur-md border border-white/5 p-6 rounded-3xl h-[220px] flex flex-col shadow-xl">
             <div className="flex justify-between items-center mb-6">
-              <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Neural Logs</span>
+              <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Logs Neurais</span>
               <div className="flex gap-1">
                 <div className="w-1 h-1 rounded-full bg-white/20"></div>
                 <div className="w-1 h-1 rounded-full bg-white/20"></div>
@@ -471,7 +471,7 @@ export default function PrismaIAHack() {
             </div>
             <div className="flex-1 overflow-hidden font-mono text-[10px] space-y-2">
               {logs.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-white/10 italic">Awaiting connection...</div>
+                <div className="h-full flex items-center justify-center text-white/10 italic">Aguardando conexão...</div>
               ) : (
                 logs.map((l, i) => (
                   <div key={i} className="flex gap-4 py-2 border-b border-white/[0.03] animate-in fade-in slide-in-from-left-2">
@@ -487,12 +487,12 @@ export default function PrismaIAHack() {
           <div className="bg-card/40 backdrop-blur-sm border border-white/5 p-6 rounded-3xl shadow-lg">
             <div className="flex items-center gap-2 mb-4">
               <div className="w-1.5 h-1.5 rounded-full bg-[#00C6FF] shadow-[0_0_8px_#00C6FF]"></div>
-              <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">AI Intelligence</span>
+              <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Inteligência IA</span>
             </div>
             <div className="relative group">
               <div className="absolute -inset-1 bg-gradient-to-r from-[#8b5cf6]/20 to-[#00C6FF]/20 rounded-xl blur opacity-0 group-hover:opacity-100 transition duration-500"></div>
               <p className="relative text-[11px] font-medium leading-relaxed bg-white/[0.03] p-4 rounded-xl border border-white/5 tracking-wide text-white/70 italic">
-                {aiInsight || 'Scanning market patterns for high probability entry points...'}
+                {aiInsight || 'Escaneando padrões de mercado para pontos de entrada de alta probabilidade...'}
               </p>
             </div>
           </div>
@@ -500,12 +500,12 @@ export default function PrismaIAHack() {
           {/* HISTORY */}
           <div className="bg-card/40 backdrop-blur-sm border border-white/5 p-6 rounded-3xl shadow-lg flex-1">
              <div className="flex items-center justify-between mb-6">
-              <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Live Signals</span>
-              <span className="text-[9px] px-2 py-0.5 rounded-md bg-white/5 text-white/40 font-mono italic">Recent: 8</span>
+              <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Sinais ao Vivo</span>
+              <span className="text-[9px] px-2 py-0.5 rounded-md bg-white/5 text-white/40 font-mono italic">Recentes: 8</span>
             </div>
             <div className="flex flex-col gap-2.5">
               {history.length === 0 ? (
-                <div className="h-20 flex items-center justify-center text-white/10 text-[10px] uppercase tracking-widest italic border border-dashed border-white/5 rounded-2xl">Empty feed</div>
+                <div className="h-20 flex items-center justify-center text-white/10 text-[10px] uppercase tracking-widest italic border border-dashed border-white/5 rounded-2xl">Feed Vazio</div>
               ) : (
                 history.slice(0, 6).map((h, i) => (
                   <div
@@ -534,14 +534,14 @@ export default function PrismaIAHack() {
       {/* FOOTER */}
       <footer className="relative z-10 py-8 text-center flex flex-col items-center gap-2">
         <div className="flex items-center gap-4 text-[9px] font-black text-muted-foreground/40 uppercase tracking-[0.4em]">
-          <span className="text-success/60">High Precision Enabled</span>
+          <span className="text-success/60">Alta Precisão Ativada</span>
           <span className="w-1 h-1 rounded-full bg-white/10"></span>
-          <span>Prisma Neural Engine v4.0.2</span>
+          <span>Prisma Engine Neural v4.0.2</span>
           <span className="w-1 h-1 rounded-full bg-white/10"></span>
-          <span>Quantum Flux 2026</span>
+          <span>Fluxo Quântico 2026</span>
         </div>
         <div className="text-[8px] text-muted-foreground/20 font-mono tracking-widest mt-2 italic">
-          DESIGNED FOR PROFESSIONAL TRADING ENVIRONMENTS
+          PROJETADO PARA AMBIENTES DE TRADING PROFISSIONAIS
         </div>
       </footer>
     </div>
