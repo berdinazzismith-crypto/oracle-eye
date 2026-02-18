@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
-  CandleData, isTrap, hasConfluence, votingEngine,
-  isBlockedSession, isNeutralZone, detectFlip, predictZeroSec,
+  CandleData, isTrap, votingEngine,
+  isBlockedSession, isNeutralZone, detectFlip, predictZeroSec, PowerStats
 } from '@/lib/oracle-engine';
 import { fetchHighImpactNews, isNearHighImpactNews, type NewsEvent } from '@/lib/news-calendar';
 
 type SignalState = 'CALL' | 'PUT' | 'WAIT';
-type Signal = { signal: SignalState; reason: string; timestamp: number };
+type Signal = { signal: SignalState; reason: string; timestamp: number; power?: PowerStats };
 type LogEntry = { msg: string; time: string; type: 'info' | 'signal' | 'vision' };
 
 export default function PrismaIAHack() {
@@ -28,6 +28,7 @@ export default function PrismaIAHack() {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [newsEvents, setNewsEvents] = useState<NewsEvent[]>([]);
   const [activeSignalGlow, setActiveSignalGlow] = useState(false);
+  const [currentPower, setCurrentPower] = useState<PowerStats>({ bull: 0, bear: 0, bullPercent: 50, bearPercent: 50 });
 
   // ── LOG HELPER ──
   const addLog = useCallback((msg: string, type: LogEntry['type'] = 'info') => {
@@ -203,40 +204,30 @@ export default function PrismaIAHack() {
 
     // 4. Trap detection
     if (isTrap(prev, last)) {
-      return { signal: 'WAIT', reason: 'TRAP DETECTADO – Wick > 60%', timestamp: Date.now() };
+      return { signal: 'WAIT', reason: 'TRAP DETECTADO – Pavio > 60%', timestamp: Date.now() };
     }
 
-    // 5. Low power – check confluence
-    if (last.power < 12) {
-      return { signal: 'WAIT', reason: 'POWER < 12% – SEM CONFLUÊNCIA', timestamp: Date.now() };
-    }
-
-    if (last.power < 25) {
-      const conf = hasConfluence(list);
-      if (!conf.confluence) {
-        return { signal: 'WAIT', reason: 'BAIXA VOLATILIDADE – SEM CONFLUÊNCIA BB/FIB', timestamp: Date.now() };
-      }
-      return { signal: conf.direction!, reason: `CONFLUÊNCIA BB+FIB – ${conf.direction}`, timestamp: Date.now() };
-    }
-
-    // 6. Voting engine (3 strategies)
+    // 5. Power Strategy (MQL Logic)
     const vote = votingEngine(list);
+    setCurrentPower(vote.power);
+
     if (vote.signal) {
       return {
         signal: vote.signal,
-        reason: `VOTAÇÃO ${vote.votes}/3: ${vote.details.join(' | ')}`,
-        timestamp: Date.now()
+        reason: vote.signal === 'CALL' ? 'STATUS: COMPRA EXTREMA (100%)' : 'STATUS: VENDA EXTREMA (100%)',
+        timestamp: Date.now(),
+        power: vote.power
       };
     }
 
-    // 7. Preditor 0-seg
+    // 6. Preditor 0-seg
     const zeroPred = predictZeroSec(slopeHistoryRef.current);
     if (zeroPred && s >= 1 && s <= 3) {
-      return { signal: zeroPred, reason: `PREDITOR 0-SEG: ${zeroPred}`, timestamp: Date.now() };
+      return { signal: zeroPred, reason: `PREDITOR 0-SEG: ${zeroPred}`, timestamp: Date.now(), power: vote.power };
     }
 
     // Sem sinal confirmado – aguardar
-    return { signal: 'WAIT', reason: 'AGUARDANDO CONFLUÊNCIA...', timestamp: Date.now() };
+    return { signal: 'WAIT', reason: 'STATUS: AGUARDANDO', timestamp: Date.now(), power: vote.power };
   }, [newsEvents]);
 
   // ── MAIN CLOCK ──
@@ -426,6 +417,69 @@ export default function PrismaIAHack() {
 
         {/* SIDE PANEL */}
         <aside className="flex flex-col gap-6 relative z-10">
+          {/* POWER METER CARD */}
+          <div className="bg-card/60 backdrop-blur-xl border border-white/5 p-6 rounded-3xl shadow-xl overflow-hidden">
+            <div className="flex justify-between items-center mb-6">
+              <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">PRISMA IA POWER</span>
+              <div className="flex gap-1">
+                <div className={`w-2 h-2 rounded-full ${currentPower.bullPercent === 100 ? 'bg-success animate-pulse' : currentPower.bearPercent === 100 ? 'bg-destructive animate-pulse' : 'bg-white/10'}`}></div>
+              </div>
+            </div>
+
+            <div className="space-y-4 font-mono">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex justify-between text-[10px] uppercase tracking-widest text-white/50 mb-1">
+                  <span>Touros</span>
+                  <span>{currentPower.bullPercent.toFixed(1)}%</span>
+                </div>
+                <div className="flex gap-1">
+                  {Array.from({ length: 10 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className={`h-4 flex-1 rounded-sm transition-all duration-500 ${
+                        i < currentPower.bullPercent / 10
+                        ? 'bg-success shadow-[0_0_10px_rgba(16,185,129,0.3)]'
+                        : 'bg-white/5'
+                      }`}
+                    ></div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <div className="flex justify-between text-[10px] uppercase tracking-widest text-white/50 mb-1">
+                  <span>Ursos</span>
+                  <span>{currentPower.bearPercent.toFixed(1)}%</span>
+                </div>
+                <div className="flex gap-1">
+                  {Array.from({ length: 10 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className={`h-4 flex-1 rounded-sm transition-all duration-500 ${
+                        i < currentPower.bearPercent / 10
+                        ? 'bg-destructive shadow-[0_0_10px_rgba(239,68,68,0.3)]'
+                        : 'bg-white/5'
+                      }`}
+                    ></div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-white/5 mt-2">
+                <div className="flex justify-between items-center">
+                   <span className="text-[9px] text-muted-foreground uppercase tracking-widest">Status</span>
+                   <span className={`text-[10px] font-black tracking-widest ${
+                     currentPower.bullPercent === 100 ? 'text-success' :
+                     currentPower.bearPercent === 100 ? 'text-destructive' : 'text-white/40'
+                   }`}>
+                     {currentPower.bullPercent === 100 ? 'COMPRA EXTREMA' :
+                      currentPower.bearPercent === 100 ? 'VENDA EXTREMA' : 'AGUARDANDO'}
+                   </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* SIGNAL CARD */}
           <div className={`relative bg-card/60 backdrop-blur-xl border border-white/5 p-8 rounded-3xl transition-all duration-500 overflow-hidden ${
             activeSignalGlow ? 'shadow-[0_0_50px_rgba(139,92,246,0.2)] border-primary/30' : 'shadow-2xl'

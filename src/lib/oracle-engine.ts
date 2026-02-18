@@ -30,149 +30,103 @@ export function isTrap(prev: CandleData | null, curr: CandleData): boolean {
   );
 }
 
-// ── BOLLINGER BANDS (20 períodos, 2σ) ───────────────────────
-export function bollingerBands(candles: CandleData[], period = 20, mult = 2) {
-  if (candles.length < period) return null;
-  const slice = candles.slice(-period);
-  const closes = slice.map(c => c.close);
-  const mean = closes.reduce((a, b) => a + b, 0) / period;
-  const variance = closes.reduce((sum, v) => sum + (v - mean) ** 2, 0) / period;
-  const std = Math.sqrt(variance);
+// ── MOVING AVERAGES ──────────────────────────────────────────
+export function calculateSMA(candles: CandleData[], period: number): number[] {
+  const values: number[] = [];
+  for (let i = 0; i < candles.length; i++) {
+    if (i < period - 1) {
+      values.push(0);
+      continue;
+    }
+    const slice = candles.slice(i - period + 1, i + 1);
+    const sum = slice.reduce((a, b) => a + b.close, 0);
+    values.push(sum / period);
+  }
+  return values;
+}
+
+export function calculateEMA(candles: CandleData[], period: number): number[] {
+  const values: number[] = [];
+  const k = 2 / (period + 1);
+  let ema = 0;
+  for (let i = 0; i < candles.length; i++) {
+    if (i === 0) {
+      ema = candles[i].close;
+    } else {
+      ema = candles[i].close * k + ema * (1 - k);
+    }
+    values.push(ema);
+  }
+  return values;
+}
+
+// ── PRISMA IA POWER ENGINE (Based on MQL Logic) ──────────────
+export type PowerStats = {
+  bull: number;
+  bear: number;
+  bullPercent: number;
+  bearPercent: number;
+};
+
+export function calculatePower(candles: CandleData[], smaPeriod = 20, emaPeriod = 5, lookback = 20): PowerStats {
+  if (candles.length < Math.max(smaPeriod, emaPeriod, lookback) + 1) {
+    return { bull: 0, bear: 0, bullPercent: 50, bearPercent: 50 };
+  }
+
+  const sma = calculateSMA(candles, smaPeriod);
+  const ema = calculateEMA(candles, emaPeriod);
+
+  const i = candles.length - 1;
+  const curr = candles[i];
+  const prev = candles[i - 1];
+
+  let bull = 0;
+  let bear = 0;
+
+  const body = curr.close - curr.open;
+  const range = curr.high - curr.low || 0.0001;
+  const bodyPercent = (Math.abs(body) / range) * 100;
+
+  if (body > 0) bull += bodyPercent;
+  else bear += bodyPercent;
+
+  // EMA Trend (25 points)
+  if (ema[i] > ema[i - 1]) bull += 25;
+  else bear += 25;
+
+  // SMA Trend (25 points)
+  if (sma[i] > sma[i - 1]) bull += 25;
+  else bear += 25;
+
+  // High/Low Lookback (50 points)
+  const lookbackSlice = candles.slice(-(lookback + 1), -1); // Exclude current candle
+  const highest = Math.max(...lookbackSlice.map(c => c.high));
+  const lowest = Math.min(...lookbackSlice.map(c => c.low));
+
+  if (curr.close > highest) bull += 50;
+  if (curr.close < lowest) bear += 50;
+
+  const total = bull + bear || 1;
   return {
-    upper: mean + mult * std,
-    middle: mean,
-    lower: mean - mult * std,
-    price: candles[candles.length - 1].close,
+    bull,
+    bear,
+    bullPercent: (bull / total) * 100,
+    bearPercent: (bear / total) * 100
   };
 }
 
-// ── RSI (2 períodos – ultra rápido para M1) ─────────────────
-export function rsi2(candles: CandleData[], period = 2): number | null {
-  if (candles.length < period + 1) return null;
-  const slice = candles.slice(-(period + 1));
-  let gains = 0, losses = 0;
-  for (let i = 1; i < slice.length; i++) {
-    const diff = slice[i].close - slice[i - 1].close;
-    if (diff > 0) gains += diff;
-    else losses -= diff;
-  }
-  if (losses === 0) return 100;
-  const rs = (gains / period) / (losses / period);
-  return 100 - 100 / (1 + rs);
-}
-
-// ── FIBONACCI LEVELS ────────────────────────────────────────
-export function fibLevels(candles: CandleData[], lookback = 50) {
-  if (candles.length < lookback) return null;
-  const slice = candles.slice(-lookback);
-  const highs = slice.map(c => c.high);
-  const lows = slice.map(c => c.low);
-  const swingHigh = Math.max(...highs);
-  const swingLow = Math.min(...lows);
-  const range = swingHigh - swingLow;
-  if (range === 0) return null;
-  return {
-    level_0: swingLow,
-    level_236: swingLow + range * 0.236,
-    level_382: swingLow + range * 0.382,
-    level_500: swingLow + range * 0.5,
-    level_618: swingLow + range * 0.618,
-    level_1: swingHigh,
-  };
-}
-
-export function isNearFibLevel(price: number, fibs: ReturnType<typeof fibLevels>, tolerance = 0.02): boolean {
-  if (!fibs) return false;
-  const range = fibs.level_1 - fibs.level_0;
-  const tol = range * tolerance;
-  return (
-    Math.abs(price - fibs.level_500) < tol ||
-    Math.abs(price - fibs.level_618) < tol ||
-    Math.abs(price - fibs.level_382) < tol
-  );
-}
-
-// ── CONFLUÊNCIA: Bollinger + Fib ────────────────────────────
-export function hasConfluence(candles: CandleData[]): { confluence: boolean; direction: 'CALL' | 'PUT' | null } {
-  const bb = bollingerBands(candles);
-  const fibs = fibLevels(candles);
-  const r = rsi2(candles);
-  if (!bb || !fibs) return { confluence: false, direction: null };
-
-  const price = bb.price;
-  const nearFib = isNearFibLevel(price, fibs);
-
-  // Preço na banda inferior + perto de Fib + RSI oversold
-  if (price <= bb.lower && nearFib && (r === null || r < 20)) {
-    return { confluence: true, direction: 'CALL' };
-  }
-  // Preço na banda superior + perto de Fib + RSI overbought
-  if (price >= bb.upper && nearFib && (r === null || r > 80)) {
-    return { confluence: true, direction: 'PUT' };
-  }
-  return { confluence: false, direction: null };
-}
-
-// ── ESTRATÉGIA 1: 3 Same-Color (3SG) – 72% win-rate ────────
-export function strategy3SG(candles: CandleData[]): 'CALL' | 'PUT' | null {
-  if (candles.length < 3) return null;
-  const last3 = candles.slice(-3);
-  const allGreen = last3.every(c => c.color === 'VERDE');
-  const allRed = last3.every(c => c.color === 'VERMELHA');
-  // Reversão após 3 de mesma cor
-  if (allGreen) return 'PUT';
-  if (allRed) return 'CALL';
-  return null;
-}
-
-// ── ESTRATÉGIA 2: Martelo + Engulfing – 68% win-rate ────────
-export function strategyHammerEngulfing(candles: CandleData[]): 'CALL' | 'PUT' | null {
-  if (candles.length < 2) return null;
-  const prev = candles[candles.length - 2];
-  const curr = candles[candles.length - 1];
-  const prevBody = Math.abs(prev.close - prev.open);
-  const prevRange = prev.high - prev.low;
-  const currBody = Math.abs(curr.close - curr.open);
-
-  // Martelo de alta: corpo pequeno, pavio inferior longo
-  const prevWickBottom = Math.min(prev.open, prev.close) - prev.low;
-  if (prevRange > 0 && prevBody < prevRange * 0.3 && prevWickBottom > prevRange * 0.6) {
-    if (curr.color === 'VERDE' && currBody > prevBody * 1.5) return 'CALL';
-  }
-  // Martelo invertido de baixa
-  const prevWickTop = prev.high - Math.max(prev.open, prev.close);
-  if (prevRange > 0 && prevBody < prevRange * 0.3 && prevWickTop > prevRange * 0.6) {
-    if (curr.color === 'VERMELHA' && currBody > prevBody * 1.5) return 'PUT';
-  }
-  return null;
-}
-
-// ── ESTRATÉGIA 3: Bandas + RSI 2p – 74% win-rate ───────────
-export function strategyBollingerRSI(candles: CandleData[]): 'CALL' | 'PUT' | null {
-  const bb = bollingerBands(candles);
-  const r = rsi2(candles);
-  if (!bb || r === null) return null;
-
-  if (bb.price <= bb.lower && r < 10) return 'CALL';
-  if (bb.price >= bb.upper && r > 90) return 'PUT';
-  return null;
-}
-
-// ── VOTING ENGINE: 2/3 votos = sinal ────────────────────────
-export function votingEngine(candles: CandleData[]): { signal: 'CALL' | 'PUT' | null; votes: number; details: string[] } {
-  const results: { strategy: string; vote: 'CALL' | 'PUT' | null }[] = [
-    { strategy: '3SG', vote: strategy3SG(candles) },
-    { strategy: 'HammerEngulf', vote: strategyHammerEngulfing(candles) },
-    { strategy: 'BB+RSI', vote: strategyBollingerRSI(candles) },
+// ── VOTING ENGINE: Replaced with 100% Power Strategy ────────
+export function votingEngine(candles: CandleData[]): { signal: 'CALL' | 'PUT' | null; votes: number; details: string[]; power: PowerStats } {
+  const power = calculatePower(candles);
+  const details = [
+    `BULL: ${power.bullPercent.toFixed(1)}%`,
+    `BEAR: ${power.bearPercent.toFixed(1)}%`
   ];
 
-  const details = results.map(r => `${r.strategy}: ${r.vote || 'NEUTRO'}`);
-  const callVotes = results.filter(r => r.vote === 'CALL').length;
-  const putVotes = results.filter(r => r.vote === 'PUT').length;
+  if (power.bullPercent >= 100) return { signal: 'CALL', votes: 1, details, power };
+  if (power.bearPercent >= 100) return { signal: 'PUT', votes: 1, details, power };
 
-  if (callVotes >= 2) return { signal: 'CALL', votes: callVotes, details };
-  if (putVotes >= 2) return { signal: 'PUT', votes: putVotes, details };
-  return { signal: null, votes: 0, details };
+  return { signal: null, votes: 0, details, power };
 }
 
 // ── BLOCK SESSIONS (UTC-3) ──────────────────────────────────
