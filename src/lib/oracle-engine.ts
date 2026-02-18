@@ -123,8 +123,8 @@ export function votingEngine(candles: CandleData[]): { signal: 'CALL' | 'PUT' | 
     `BEAR: ${power.bearPercent.toFixed(1)}%`
   ];
 
-  if (power.bullPercent >= 100) return { signal: 'CALL', votes: 1, details, power };
-  if (power.bearPercent >= 100) return { signal: 'PUT', votes: 1, details, power };
+  if (power.bullPercent >= 63) return { signal: 'CALL', votes: 1, details, power };
+  if (power.bearPercent >= 63) return { signal: 'PUT', votes: 1, details, power };
 
   return { signal: null, votes: 0, details, power };
 }

@@ -148,7 +148,7 @@ export default function PrismaIAHack() {
     if (vote.signal) {
       return {
         signal: vote.signal,
-        reason: vote.signal === 'CALL' ? 'STATUS: COMPRA EXTREMA (100%)' : 'STATUS: VENDA EXTREMA (100%)',
+        reason: vote.signal === 'CALL' ? 'STATUS: COMPRA (63%+)' : 'STATUS: VENDA (63%+)',
         timestamp: Date.now(),
         power: vote.power
       };
@@ -350,7 +350,7 @@ export default function PrismaIAHack() {
             <div className="flex justify-between items-center mb-6">
               <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">PRISMA IA POWER</span>
               <div className="flex gap-1">
-                <div className={`w-2 h-2 rounded-full ${currentPower.bullPercent === 100 ? 'bg-success animate-pulse' : currentPower.bearPercent === 100 ? 'bg-destructive animate-pulse' : 'bg-white/10'}`}></div>
+                <div className={`w-2 h-2 rounded-full ${currentPower.bullPercent >= 63 ? 'bg-success animate-pulse' : currentPower.bearPercent >= 63 ? 'bg-destructive animate-pulse' : 'bg-white/10'}`}></div>
               </div>
             </div>
 
@@ -397,11 +397,11 @@ export default function PrismaIAHack() {
                 <div className="flex justify-between items-center">
                    <span className="text-[9px] text-muted-foreground uppercase tracking-widest">Status</span>
                    <span className={`text-[10px] font-black tracking-widest ${
-                     currentPower.bullPercent === 100 ? 'text-success' :
-                     currentPower.bearPercent === 100 ? 'text-destructive' : 'text-white/40'
+                     currentPower.bullPercent >= 63 ? 'text-success' :
+                     currentPower.bearPercent >= 63 ? 'text-destructive' : 'text-white/40'
                    }`}>
-                     {currentPower.bullPercent === 100 ? 'COMPRA EXTREMA' :
-                      currentPower.bearPercent === 100 ? 'VENDA EXTREMA' : 'AGUARDANDO'}
+                     {currentPower.bullPercent >= 63 ? 'FORÇA DE COMPRA' :
+                      currentPower.bearPercent >= 63 ? 'FORÇA DE VENDA' : 'AGUARDANDO'}
                    </span>
                 </div>
               </div>
