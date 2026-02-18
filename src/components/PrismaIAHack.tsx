@@ -42,66 +42,74 @@ export default function PrismaIAHack() {
 
   // ── NEWS FETCH ──
 
-  // ── ORACLE ENGINE (enhanced) ──
+  // ── ORACLE ENGINE (enhanced vision) ──
   const oracle = useCallback((frame: ImageData, width: number, height: number): Omit<CandleData, 'timestamp'> => {
-    let green = 0, red = 0;
-    let bodyTopG = 0, bodyBotR = 0;
-    let wickTopPx = 0, wickBotPx = 0;
-    const mid = Math.floor(width / 2);
-    const scanY = Math.floor(height * 0.1);
-    const scanH = Math.floor(height * 0.8);
+    let greenPixels = 0, redPixels = 0;
+    const scanZones = [0.3, 0.4, 0.5, 0.6, 0.7]; // Multiple vertical scan lines
+    const scanY = Math.floor(height * 0.15);
+    const scanH = Math.floor(height * 0.7);
 
-    // Main scan
-    for (let y = scanY; y < scanY + scanH; y++) {
-      for (let x = mid - 2; x <= mid + 2; x++) {
+    let topG = height, botG = 0;
+    let topR = height, botR = 0;
+
+    // Multi-zone scan for better coverage
+    for (const zone of scanZones) {
+      const x = Math.floor(width * zone);
+      for (let y = scanY; y < scanY + scanH; y++) {
         const idx = (y * width + x) * 4;
         const r = frame.data[idx], g = frame.data[idx + 1], b = frame.data[idx + 2];
-        if (g > r * 1.4 && g > b * 1.2) green++;
-        if (r > g * 1.6 && r > b * 1.6) red++;
-        // Wick detection
-        if (y < scanY + 5) wickTopPx += (r > 200 || g > 200) ? 1 : 0;
-        if (y > scanY + scanH - 5) wickBotPx += (r > 200 || g > 200) ? 1 : 0;
-        // Body zones
-        if (y > scanY + 10 && y < scanY + scanH - 10) {
-          if (g > r * 1.3) bodyTopG++;
-          if (r > g * 1.3) bodyBotR++;
+
+        // High confidence color detection
+        const isGreen = g > r * 1.3 && g > b * 1.2 && g > 60;
+        const isRed = r > g * 1.4 && r > b * 1.4 && r > 60;
+
+        if (isGreen) {
+          greenPixels++;
+          if (y < topG) topG = y;
+          if (y > botG) botG = y;
+        }
+        if (isRed) {
+          redPixels++;
+          if (y < topR) topR = y;
+          if (y > botR) botR = y;
         }
       }
     }
 
-    // Volume sintético: pixel delta com frame anterior
+    // Volume sintético: pixel delta com frame anterior (enhanced)
     let pixelDelta = 0;
     if (prevFrameRef.current && prevFrameRef.current.data.length === frame.data.length) {
-      const step = 16; // sample every 16th pixel
+      const step = 8; // denser sampling
       for (let i = 0; i < frame.data.length; i += step * 4) {
         pixelDelta += Math.abs(frame.data[i] - prevFrameRef.current.data[i]);
         pixelDelta += Math.abs(frame.data[i + 1] - prevFrameRef.current.data[i + 1]);
+        pixelDelta += Math.abs(frame.data[i + 2] - prevFrameRef.current.data[i + 2]);
       }
     }
     prevFrameRef.current = frame;
 
-    const total = green + red || 1;
-    const power = (Math.abs(green - red) / total) * 100;
+    const total = greenPixels + redPixels || 1;
+    const power = (Math.abs(greenPixels - redPixels) / total) * 100;
 
-    // Micro-struct: OHLC simulado via pixel distribution
-    const rangeSimulated = scanH;
-    const openSim = scanY + scanH * 0.5;
-    const closeSim = green > red ? openSim - power * 0.3 : openSim + power * 0.3;
-    const highSim = scanY;
-    const lowSim = scanY + scanH;
+    // Real-feel candle structure
+    const color: 'VERDE' | 'VERMELHA' = greenPixels > redPixels ? 'VERDE' : 'VERMELHA';
 
-    let color: 'VERDE' | 'VERMELHA' = green > red ? 'VERDE' : 'VERMELHA';
+    // Simulate OHLC based on actual pixel boundaries
+    const openSim = color === 'VERDE' ? botG : topR;
+    const closeSim = color === 'VERDE' ? topG : botR;
+    const highSim = Math.min(topG, topR);
+    const lowSim = Math.max(botG, botR);
 
     return {
       color,
       power,
-      pixelDelta,
+      pixelDelta: pixelDelta / 10,
       open: openSim,
       close: closeSim,
       high: highSim,
       low: lowSim,
     };
-  }, [addLog]);
+  }, []);
 
   // ── VISION LOOP (requestVideoFrameCallback when available) ──
   const visionLoop = useCallback(() => {
