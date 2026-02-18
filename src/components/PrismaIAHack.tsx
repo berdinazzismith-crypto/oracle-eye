@@ -49,11 +49,16 @@ export default function PrismaIAHack() {
   // ── NEWS FETCH ──
   useEffect(() => {
     if (!isRunning) return;
-    const fetch = () => fetchHighImpactNews().then(setNewsEvents);
+    const fetch = () => fetchHighImpactNews()
+      .then(setNewsEvents)
+      .catch(err => {
+        console.error('Falha ao carregar notícias:', err);
+        addLog('Erro ao carregar notícias – Filtro offline', 'info');
+      });
     fetch();
     const id = setInterval(fetch, 30 * 60 * 1000);
     return () => clearInterval(id);
-  }, [isRunning]);
+  }, [isRunning, addLog]);
 
   // ── COLOR BIAS RECALIBRATION (every 30 min) ──
   useEffect(() => {

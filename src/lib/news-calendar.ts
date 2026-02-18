@@ -21,14 +21,22 @@ export async function fetchHighImpactNews(): Promise<NewsEvent[]> {
   }
 
   try {
-    const res = await fetch('https://nfs.faireconomy.media/ff_calendar_thisweek.json');
-    if (!res.ok) return cachedEvents;
-    const data: NewsEvent[] = await res.json();
-    cachedEvents = data.filter(e => e.impact === 'High');
+    const res = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent('https://nfs.faireconomy.media/ff_calendar_thisweek.json'), {
+      method: 'GET',
+      mode: 'cors',
+      headers: {
+        'Accept': 'application/json',
+      }
+    });
+    if (!res.ok) throw new Error('Falha na resposta do servidor');
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error('Formato de dados inválido');
+    cachedEvents = data.filter((e: NewsEvent) => e.impact === 'High');
     lastFetch = now;
     return cachedEvents;
-  } catch {
-    return cachedEvents;
+  } catch (err) {
+    console.warn('Erro ao buscar notícias (CORS ou Conexão):', err);
+    return cachedEvents; // Retorna cache ou vazio se falhar
   }
 }
 
