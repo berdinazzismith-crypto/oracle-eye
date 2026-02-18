@@ -141,29 +141,35 @@ export default function PrismaIAHack() {
   const signalEngine = useCallback((list: CandleData[], now: Date): Signal => {
     if (!list.length) return { signal: 'WAIT', reason: 'AGUARDANDO ORACLE', timestamp: Date.now() };
 
+    const s = now.getSeconds();
+
+    // 1. Timing restriction (Opening of the candle only: s=00 to s=02)
+    const isOpening = s >= 0 && s <= 2;
+
     const last = list[list.length - 1];
     const prev = list.length > 1 ? list[list.length - 2] : null;
 
-    // 1. Trap detection (User requested to keep)
+    // 2. Trap detection (User requested to keep)
     if (isTrap(prev, last)) {
       return { signal: 'WAIT', reason: 'TRAP DETECTADO – Pavio > 60%', timestamp: Date.now() };
     }
 
-    // 2. Power Strategy (MQL Logic - User requested to add)
+    // 3. Power Strategy (MQL Logic - User requested to add)
     const vote = votingEngine(list);
     setCurrentPower(vote.power);
 
-    if (vote.signal) {
+    if (vote.signal && isOpening) {
       return {
         signal: vote.signal,
-        reason: vote.signal === 'CALL' ? 'STATUS: COMPRA (63%+)' : 'STATUS: VENDA (63%+)',
+        reason: vote.signal === 'CALL' ? 'STATUS: COMPRA (ABERTURA 63%+)' : 'STATUS: VENDA (ABERTURA 63%+)',
         timestamp: Date.now(),
         power: vote.power
       };
     }
 
-    // Sem sinal confirmado – aguardar
-    return { signal: 'WAIT', reason: 'STATUS: AGUARDANDO', timestamp: Date.now(), power: vote.power };
+    // Sem sinal confirmado ou fora da abertura – aguardar
+    const waitReason = !isOpening ? 'AGUARDANDO ABERTURA DA VELA...' : 'STATUS: AGUARDANDO';
+    return { signal: 'WAIT', reason: waitReason, timestamp: Date.now(), power: vote.power };
   }, []);
 
   // ── MAIN CLOCK ──
