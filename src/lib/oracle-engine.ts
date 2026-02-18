@@ -129,6 +129,22 @@ export function votingEngine(candles: CandleData[]): { signal: 'CALL' | 'PUT' | 
   return { signal: null, votes: 0, details, power };
 }
 
+// ── FORCE CANDLE DETECTION ──────────────────────────────────
+export function detectForceCandle(candle: CandleData | null): 'BULL' | 'BEAR' | null {
+  if (!candle) return null;
+  const body = Math.abs(candle.close - candle.open);
+  const range = candle.high - candle.low;
+  if (range === 0) return null;
+
+  const bodyPercent = (body / range) * 100;
+
+  // Se o corpo for > 70% do range total, é uma vela de força
+  if (bodyPercent > 70) {
+    return candle.color === 'VERDE' ? 'BULL' : 'BEAR';
+  }
+  return null;
+}
+
 // ── BLOCK SESSIONS (UTC-3) ──────────────────────────────────
 const BLOCK_SESSIONS: [number, number][] = [
   [0, 2],   // 00:00 - 02:00
