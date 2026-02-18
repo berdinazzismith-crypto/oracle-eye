@@ -1,9 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
-  CandleData, isTrap, votingEngine,
-  isBlockedSession, isNeutralZone, detectFlip, predictZeroSec, PowerStats
+  CandleData, isTrap, votingEngine, PowerStats
 } from '@/lib/oracle-engine';
-import { fetchHighImpactNews, isNearHighImpactNews, type NewsEvent } from '@/lib/news-calendar';
 
 type SignalState = 'CALL' | 'PUT' | 'WAIT';
 type Signal = { signal: SignalState; reason: string; timestamp: number; power?: PowerStats };
@@ -14,9 +12,6 @@ export default function PrismaIAHack() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const prevFrameRef = useRef<ImageData | null>(null);
-  const slopeHistoryRef = useRef<number[]>([]);
-  const flipActiveRef = useRef(false);
-  const flipCounterRef = useRef(0);
 
   const [time, setTime] = useState(new Date());
   const [isRunning, setIsRunning] = useState(false);
@@ -26,7 +21,6 @@ export default function PrismaIAHack() {
   const [history, setHistory] = useState<Signal[]>([]);
   const [aiInsight, setAiInsight] = useState('');
   const [logs, setLogs] = useState<LogEntry[]>([]);
-  const [newsEvents, setNewsEvents] = useState<NewsEvent[]>([]);
   const [activeSignalGlow, setActiveSignalGlow] = useState(false);
   const [currentPower, setCurrentPower] = useState<PowerStats>({ bull: 0, bear: 0, bullPercent: 50, bearPercent: 50 });
 
@@ -47,33 +41,6 @@ export default function PrismaIAHack() {
   };
 
   // ── NEWS FETCH ──
-  useEffect(() => {
-    if (!isRunning) return;
-    const fetch = () => fetchHighImpactNews()
-      .then(setNewsEvents)
-      .catch(err => {
-        console.error('Falha ao carregar notícias:', err);
-        addLog('Erro ao carregar notícias – Filtro offline', 'info');
-      });
-    fetch();
-    const id = setInterval(fetch, 30 * 60 * 1000);
-    return () => clearInterval(id);
-  }, [isRunning, addLog]);
-
-  // ── COLOR BIAS RECALIBRATION (every 30 min) ──
-  useEffect(() => {
-    if (!isRunning) return;
-    const id = setInterval(() => {
-      if (candles.length < 100) return;
-      const isFlipped = detectFlip(candles);
-      if (isFlipped && !flipActiveRef.current) {
-        flipActiveRef.current = true;
-        flipCounterRef.current = 20;
-        addLog('⚠ FLIP-COLOR DETECTADO – Inversão ativa por 20 velas', 'vision');
-      }
-    }, 30 * 60 * 1000);
-    return () => clearInterval(id);
-  }, [isRunning, candles, addLog]);
 
   // ── ORACLE ENGINE (enhanced) ──
   const oracle = useCallback((frame: ImageData, width: number, height: number): Omit<CandleData, 'timestamp'> => {
@@ -123,28 +90,7 @@ export default function PrismaIAHack() {
     const highSim = scanY;
     const lowSim = scanY + scanH;
 
-    // Preditor 0-seg: slope via right-edge pixel scan
-    const rightEdge = width - 20;
-    let slope = 0;
-    for (let x = rightEdge; x < width; x++) {
-      const yMid = Math.floor(height / 2);
-      const idx1 = (yMid * width + x) * 4;
-      const idx2 = ((yMid + 1) * width + x) * 4;
-      slope += (frame.data[idx1 + 1] - frame.data[idx2]) * 0.01;
-    }
-    slopeHistoryRef.current = [...slopeHistoryRef.current.slice(-20), slope];
-
     let color: 'VERDE' | 'VERMELHA' = green > red ? 'VERDE' : 'VERMELHA';
-
-    // Flip-color override
-    if (flipActiveRef.current) {
-      color = color === 'VERDE' ? 'VERMELHA' : 'VERDE';
-      flipCounterRef.current--;
-      if (flipCounterRef.current <= 0) {
-        flipActiveRef.current = false;
-        addLog('Flip-color desativado – Retornando lógica normal', 'info');
-      }
-    }
 
     return {
       color,
@@ -187,32 +133,15 @@ export default function PrismaIAHack() {
   const signalEngine = useCallback((list: CandleData[], now: Date): Signal => {
     if (!list.length) return { signal: 'WAIT', reason: 'AGUARDANDO ORACLE', timestamp: Date.now() };
 
-    const s = now.getSeconds();
-
-    // 1. Neutral zone block
-    if (isNeutralZone(s)) {
-      return { signal: 'WAIT', reason: 'ZONA NEUTRA (s=55-05)', timestamp: Date.now() };
-    }
-
-    // 2. Blocked session
-    if (isBlockedSession(now)) {
-      return { signal: 'WAIT', reason: 'SESSÃO DE MANIPULAÇÃO ATIVA', timestamp: Date.now() };
-    }
-
-    // 3. News block
-    if (isNearHighImpactNews(newsEvents)) {
-      return { signal: 'WAIT', reason: 'NOTÍCIA HIGH-IMPACT ±5min', timestamp: Date.now() };
-    }
-
     const last = list[list.length - 1];
     const prev = list.length > 1 ? list[list.length - 2] : null;
 
-    // 4. Trap detection
+    // 1. Trap detection (User requested to keep)
     if (isTrap(prev, last)) {
       return { signal: 'WAIT', reason: 'TRAP DETECTADO – Pavio > 60%', timestamp: Date.now() };
     }
 
-    // 5. Power Strategy (MQL Logic)
+    // 2. Power Strategy (MQL Logic - User requested to add)
     const vote = votingEngine(list);
     setCurrentPower(vote.power);
 
@@ -225,15 +154,9 @@ export default function PrismaIAHack() {
       };
     }
 
-    // 6. Preditor 0-seg
-    const zeroPred = predictZeroSec(slopeHistoryRef.current);
-    if (zeroPred && s >= 1 && s <= 3) {
-      return { signal: zeroPred, reason: `PREDITOR 0-SEG: ${zeroPred}`, timestamp: Date.now(), power: vote.power };
-    }
-
     // Sem sinal confirmado – aguardar
     return { signal: 'WAIT', reason: 'STATUS: AGUARDANDO', timestamp: Date.now(), power: vote.power };
-  }, [newsEvents]);
+  }, []);
 
   // ── MAIN CLOCK ──
   useEffect(() => {

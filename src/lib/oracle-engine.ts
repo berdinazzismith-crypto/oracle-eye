@@ -145,28 +145,3 @@ export function isBlockedSession(now: Date): boolean {
 export function isNeutralZone(seconds: number): boolean {
   return seconds >= 55 || seconds <= 5;
 }
-
-// ── FLIP-COLOR DETECTOR ─────────────────────────────────────
-export function detectFlip(candles: CandleData[], window = 100, currentWindow = 20): boolean {
-  if (candles.length < window) return false;
-  const last100 = candles.slice(-window);
-  const greenCount100 = last100.filter(c => c.color === 'VERDE').length;
-  const greenPct100 = greenCount100 / window;
-
-  const last20 = candles.slice(-currentWindow);
-  const greenCount20 = last20.filter(c => c.color === 'VERDE').length;
-  const greenPct20 = greenCount20 / currentWindow;
-
-  // Média histórica < 45% mas atual > 65% = flip detectado
-  return greenPct100 < 0.45 && greenPct20 > 0.65;
-}
-
-// ── PREDITOR 0-SEG (regressão linear de inclinação) ─────────
-export function predictZeroSec(slopeHistory: number[]): 'CALL' | 'PUT' | null {
-  if (slopeHistory.length < 8) return null;
-  const last8 = slopeHistory.slice(-8);
-  const avgSlope = last8.reduce((a, b) => a + b, 0) / last8.length;
-  if (avgSlope > 0.8) return 'CALL';
-  if (avgSlope < -0.8) return 'PUT';
-  return null;
-}
