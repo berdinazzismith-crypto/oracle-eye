@@ -42,14 +42,17 @@ export default function PrismaIAHack() {
 
   // ── NEWS FETCH ──
 
-  // ── ORACLE ENGINE (enhanced with indicator detection) ──
+  // ── ORACLE ENGINE (PocketOption Optimized) ──
   const oracle = useCallback((frame: ImageData, width: number, height: number): Omit<CandleData, 'timestamp'> => {
     let green = 0, red = 0;
-    let indicatorGreen = 0, indicatorRed = 0;
+    let indicatorPixels = 0;
+    let avgIndicatorY = 0;
+    let candlePixels = 0;
+    let avgCandleY = 0;
 
     const mid = Math.floor(width / 2);
-    const scanY = Math.floor(height * 0.1);
-    const scanH = Math.floor(height * 0.8);
+    const scanY = Math.floor(height * 0.15);
+    const scanH = Math.floor(height * 0.7);
 
     // Main scan
     for (let y = scanY; y < scanY + scanH; y++) {
@@ -57,24 +60,33 @@ export default function PrismaIAHack() {
         const idx = (y * width + x) * 4;
         const r = frame.data[idx], g = frame.data[idx + 1], b = frame.data[idx + 2];
 
-        // Candle scanning (focused on center)
-        if (x >= mid - 10 && x <= mid + 10) {
-          if (g > r * 1.4 && g > b * 1.2) green++;
-          if (r > g * 1.6 && r > b * 1.6) red++;
+        // PocketOption Candle scanning (Neon Green / Orange-Red)
+        const isGreen = g > r * 1.15 && g > b * 1.15 && g > 80;
+        const isRed = r > g * 1.15 && r > b * 1.4 && r > 80;
+
+        if (x >= mid - 20 && x <= mid + 20) {
+          if (isGreen) { green++; candlePixels++; avgCandleY += y; }
+          if (isRed) { red++; candlePixels++; avgCandleY += y; }
         }
 
-        // Indicator scanning (full width scan for Moving Average lines)
-        // Green: #00CC00 (R:0, G:204, B:0)
-        if (g > 150 && r < 100 && b < 100) indicatorGreen++;
-        // Red: #CC0000 (R:204, G:0, B:0)
-        if (r > 150 && g < 100 && b < 100) indicatorRed++;
+        // Indicator scanning (PocketOption white/gray moving averages)
+        const isWhite = r > 150 && g > 150 && b > 150 && Math.abs(r - g) < 25 && Math.abs(g - b) < 25;
+        if (isWhite) {
+          indicatorPixels++;
+          avgIndicatorY += y;
+        }
       }
     }
 
-    // Determine Trend from Vision
+    // Determine Trend from Vision (Position of candles vs Indicators)
     let indicatorTrend: 'UP' | 'DOWN' | 'NEUTRAL' = 'NEUTRAL';
-    if (indicatorGreen > indicatorRed * 1.5) indicatorTrend = 'UP';
-    if (indicatorRed > indicatorGreen * 1.5) indicatorTrend = 'DOWN';
+    if (indicatorPixels > 50 && candlePixels > 20) {
+      const cY = avgCandleY / candlePixels;
+      const iY = avgIndicatorY / indicatorPixels;
+      // In screen coords, lower Y is higher on chart
+      if (cY < iY - 10) indicatorTrend = 'UP';    // Candles clearly above MAs
+      if (cY > iY + 10) indicatorTrend = 'DOWN';  // Candles clearly below MAs
+    }
 
     // Volume sintético
     let pixelDelta = 0;
@@ -90,6 +102,7 @@ export default function PrismaIAHack() {
     const total = green + red || 1;
     const power = (Math.abs(green - red) / total) * 100;
 
+    // OHLC simulado via pixel distribution
     const openSim = scanY + scanH * 0.5;
     const closeSim = green > red ? openSim - power * 0.3 : openSim + power * 0.3;
     const highSim = scanY;
@@ -131,7 +144,7 @@ export default function PrismaIAHack() {
     });
 
     if (candleData.power > 20) {
-      const trendStr = candleData.indicatorTrend === 'UP' ? '📈 TENDÊNCIA ALTA' : candleData.indicatorTrend === 'DOWN' ? '📉 TENDÊNCIA BAIXA' : '↔ NEUTRO';
+      const trendStr = candleData.indicatorTrend === 'UP' ? '📈 VELAS ACIMA DAS MÉDIAS' : candleData.indicatorTrend === 'DOWN' ? '📉 VELAS ABAIXO DAS MÉDIAS' : '↔ MÉDIAS NÃO DETECTADAS';
       addLog(`${candleData.color} | ${trendStr} | F:${candleData.power.toFixed(0)}%`, 'vision');
     }
   }, [oracle, addLog]);

@@ -93,12 +93,14 @@ export function calculatePower(candles: CandleData[], smaPeriod = 20, emaPeriod 
   else bear += bodyPercent;
 
   // EMA Trend (25 points)
-  if (ema[i] > ema[i - 1]) bull += 25;
-  else bear += 25;
+  if (visionTrend === 'UP') bull += 25;
+  else if (visionTrend === 'DOWN') bear += 25;
+  else (ema[i] > ema[i - 1]) ? bull += 25 : bear += 25;
 
   // SMA Trend (25 points)
-  if (sma[i] > sma[i - 1]) bull += 25;
-  else bear += 25;
+  if (visionTrend === 'UP') bull += 25;
+  else if (visionTrend === 'DOWN') bear += 25;
+  else (sma[i] > sma[i - 1]) ? bull += 25 : bear += 25;
 
   // High/Low Lookback (50 points)
   const lookbackSlice = candles.slice(-(lookback + 1), -1); // Exclude current candle
