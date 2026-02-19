@@ -136,7 +136,7 @@ export default function PrismaIAHack() {
     }
   }, [oracle, addLog]);
 
-  // ── SIGNAL ENGINE (PRISMA IA ULTRA) ──
+  // ── SIGNAL ENGINE (Power + Vision MA) ──
   const signalEngine = useCallback((list: CandleData[], now: Date): Signal => {
     if (!list.length) return { signal: 'WAIT', reason: 'AGUARDANDO ORACLE', timestamp: Date.now() };
 
@@ -153,21 +153,21 @@ export default function PrismaIAHack() {
       return { signal: 'WAIT', reason: 'TRAP DETECTADO – Pavio > 60%', timestamp: Date.now() };
     }
 
-    // 2. Power & Ultra Logic
+    // 2. Power & Vision MA Logic
     const vote = votingEngine(list);
     setCurrentPower(vote.power);
 
     if (vote.signal && isOpening) {
       return {
         signal: vote.signal,
-        reason: `CONFLUÊNCIA ULTRA: ${vote.signal} (${vote.power.bullPercent >= 63 ? 'BULL' : 'BEAR'} FORCE)`,
+        reason: `SINAL: ${vote.signal} (FORÇA + MÉDIAS)`,
         timestamp: Date.now(),
         power: vote.power
       };
     }
 
     // Sem sinal confirmado ou fora da janela de abertura – aguardar
-    const waitReason = !isOpening ? 'AGUARDANDO NASCIMENTO DA VELA...' : 'STATUS: AGUARDANDO CONFLUÊNCIA ULTRA';
+    const waitReason = !isOpening ? 'AGUARDANDO NASCIMENTO DA VELA...' : 'STATUS: AGUARDANDO CONFLUÊNCIA FORÇA/MÉDIAS';
     return { signal: 'WAIT', reason: waitReason, timestamp: Date.now(), power: vote.power };
   }, []);
 
