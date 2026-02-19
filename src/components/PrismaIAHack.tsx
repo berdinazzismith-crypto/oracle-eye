@@ -129,49 +129,38 @@ export default function PrismaIAHack() {
     }
   }, [oracle, addLog]);
 
-  // ── SIGNAL ENGINE (enhanced with all patches) ──
+  // ── SIGNAL ENGINE (PRISMA IA ULTRA) ──
   const signalEngine = useCallback((list: CandleData[], now: Date): Signal => {
     if (!list.length) return { signal: 'WAIT', reason: 'AGUARDANDO ORACLE', timestamp: Date.now() };
 
     const s = now.getSeconds();
 
-    // 1. Timing restriction (Birth of 1m candle only: s=00 to s=02)
+    // Timing restriction (Birth of 1m candle: s=00 to s=02)
     const isOpening = s >= 0 && s <= 2;
 
     const last = list[list.length - 1];
     const prev = list.length > 1 ? list[list.length - 2] : null;
 
-    // 2. Trap detection (Safety)
+    // 1. Trap detection (Safety)
     if (isTrap(prev, last)) {
       return { signal: 'WAIT', reason: 'TRAP DETECTADO – Pavio > 60%', timestamp: Date.now() };
     }
 
-    // 3. Force Candle Filter (Prevent contrary signals)
-    const lastForce = detectForceCandle(last);
-
-    // 4. Power Strategy (MQL Logic)
+    // 2. Power & Ultra Logic
     const vote = votingEngine(list);
     setCurrentPower(vote.power);
 
     if (vote.signal && isOpening) {
-      // Filter out contrary signals against a strong force candle
-      if (vote.signal === 'CALL' && lastForce === 'BEAR') {
-        return { signal: 'WAIT', reason: 'FILTRO: VELA DE FORÇA VENDEDORA RECENTE', timestamp: Date.now(), power: vote.power };
-      }
-      if (vote.signal === 'PUT' && lastForce === 'BULL') {
-        return { signal: 'WAIT', reason: 'FILTRO: VELA DE FORÇA COMPRADORA RECENTE', timestamp: Date.now(), power: vote.power };
-      }
-
       return {
         signal: vote.signal,
-        reason: vote.signal === 'CALL' ? 'STATUS: COMPRA (NASCIMENTO 63%+)' : 'STATUS: VENDA (NASCIMENTO 63%+)',
+        reason: `CONFLUÊNCIA ULTRA: ${vote.signal} (${vote.power.bullPercent >= 63 ? 'BULL' : 'BEAR'} FORCE)`,
         timestamp: Date.now(),
         power: vote.power
       };
     }
 
     // Sem sinal confirmado ou fora da janela de abertura – aguardar
-    const waitReason = !isOpening ? 'AGUARDANDO NASCIMENTO DA VELA...' : 'STATUS: AGUARDANDO';
+    const waitReason = !isOpening ? 'AGUARDANDO NASCIMENTO DA VELA...' : 'STATUS: AGUARDANDO CONFLUÊNCIA ULTRA';
     return { signal: 'WAIT', reason: waitReason, timestamp: Date.now(), power: vote.power };
   }, []);
 

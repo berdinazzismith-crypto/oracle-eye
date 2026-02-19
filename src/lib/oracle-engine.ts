@@ -60,46 +60,78 @@ export function calculateEMA(candles: CandleData[], period: number): number[] {
   return values;
 }
 
-// ── PRISMA IA POWER ENGINE (Based on MQL Logic) ──────────────
+export function calculateTMA(candles: CandleData[], period: number): number[] {
+  const halfPeriod = Math.floor(period / 2) + 1;
+  const sma1 = calculateSMA(candles, halfPeriod);
+
+  // Create a temporary CandleData-like array for the second SMA
+  const tempCandles = sma1.map((val, idx) => ({
+    ...candles[idx],
+    close: val
+  }));
+
+  return calculateSMA(tempCandles, halfPeriod);
+}
+
+// ── PRISMA IA ULTRA POWER ENGINE ─────────────────────────────
 export type PowerStats = {
-  bull: number;
-  bear: number;
   bullPercent: number;
   bearPercent: number;
+  trend: 'UP' | 'DOWN' | 'NEUTRAL';
+  noTradeZone: boolean;
 };
 
-export function calculatePower(candles: CandleData[], smaPeriod = 20, emaPeriod = 5, lookback = 20): PowerStats {
-  if (candles.length < Math.max(smaPeriod, emaPeriod, lookback) + 1) {
-    return { bull: 0, bear: 0, bullPercent: 50, bearPercent: 50 };
-  }
+export function getUltraLogic(candles: CandleData[]) {
+  const smaPeriod = 20;
+  const emaPeriod = 5;
+  const tmaPeriod = 18;
+  const lookback = 20;
+
+  if (candles.length < Math.max(smaPeriod, emaPeriod, tmaPeriod, lookback) + 2) return null;
 
   const sma = calculateSMA(candles, smaPeriod);
   const ema = calculateEMA(candles, emaPeriod);
+  const tma = calculateTMA(candles, tmaPeriod);
 
   const i = candles.length - 1;
   const curr = candles[i];
   const prev = candles[i - 1];
 
-  let bull = 0;
-  let bear = 0;
+  // TMA, SMA, EMA directions
+  const tmaUp = tma[i] > tma[i - 1];
+  const smaUp = sma[i] > sma[i - 1];
+  const emaUp = ema[i] > ema[i - 1];
 
-  const body = curr.close - curr.open;
+  const trendUp = tmaUp && smaUp && emaUp;
+  const trendDown = !tmaUp && !smaUp && !emaUp;
+
+  // Candle data
   const range = curr.high - curr.low || 0.0001;
-  const bodyPercent = (Math.abs(body) / range) * 100;
+  const body = Math.abs(curr.close - curr.open);
+  const bodyPercent = (body / range) * 100;
+  const upperWick = curr.high - Math.max(curr.open, curr.close);
+  const lowerWick = Math.min(curr.open, curr.close) - curr.low;
 
-  if (body > 0) bull += bodyPercent;
+  // Pullback Logic
+  const pullbackUp = trendUp && curr.close < curr.open && lowerWick > upperWick && bodyPercent < 60;
+  const pullbackDown = trendDown && curr.close > curr.open && upperWick > lowerWick && bodyPercent < 60;
+
+  // Exhaustion Logic (No Trade Zone)
+  const distEma = Math.abs(curr.close - ema[i]);
+  const farFromMa = distEma > (range * 1.2);
+  const exhaustBuy = trendUp && upperWick > (range * 0.55) && bodyPercent < 40 && farFromMa;
+  const exhaustSell = trendDown && lowerWick > (range * 0.55) && bodyPercent < 40 && farFromMa;
+  const noTradeZone = exhaustBuy || exhaustSell;
+
+  // Power Calculation
+  let bull = 0, bear = 0;
+  if (curr.close > curr.open) bull += bodyPercent;
   else bear += bodyPercent;
 
-  // EMA Trend (25 points)
-  if (ema[i] > ema[i - 1]) bull += 25;
-  else bear += 25;
+  if (emaUp) bull += 25; else bear += 25;
+  if (smaUp) bull += 25; else bear += 25;
 
-  // SMA Trend (25 points)
-  if (sma[i] > sma[i - 1]) bull += 25;
-  else bear += 25;
-
-  // High/Low Lookback (50 points)
-  const lookbackSlice = candles.slice(-(lookback + 1), -1); // Exclude current candle
+  const lookbackSlice = candles.slice(-(lookback + 1), -1);
   const highest = Math.max(...lookbackSlice.map(c => c.high));
   const lowest = Math.min(...lookbackSlice.map(c => c.low));
 
@@ -107,26 +139,68 @@ export function calculatePower(candles: CandleData[], smaPeriod = 20, emaPeriod 
   if (curr.close < lowest) bear += 50;
 
   const total = bull + bear || 1;
+  const bullPercent = (bull / total) * 100;
+  const bearPercent = (bear / total) * 100;
+
+  // Smart Release
+  const allowBuy = trendUp && !noTradeZone && (pullbackUp || bullPercent > 80);
+  const allowSell = trendDown && !noTradeZone && (pullbackDown || bearPercent > 80);
+
+  // Prisma Signal
+  const prismaBuy = bullPercent >= 100 && allowBuy;
+  const prismaSell = bearPercent >= 100 && allowSell;
+
+  // Foda Signal (Engulfing / Harami) - using prev and prevPrev to avoid repainting
+  const prevPrev = candles[candles.length - 3];
+
+  const engBuy = prev.close > prev.open && prevPrev.close < prevPrev.open && prev.close > prevPrev.open && prev.close > prevPrev.close;
+  const engSell = prev.close < prev.open && prevPrev.close > prevPrev.open && prev.close < prevPrev.open && prev.close < prevPrev.close;
+
+  const haramiBuy = prev.high < prevPrev.high && prev.low > prevPrev.low && prevPrev.close < prevPrev.open;
+  const haramiSell = prev.high < prevPrev.high && prev.low > prevPrev.low && prevPrev.close > prevPrev.open;
+
+  const fodaBuy = engBuy || haramiBuy;
+  const fodaSell = engSell || haramiSell;
+
+  // Confluence
+  const confluenciaBuy = prismaBuy && fodaBuy;
+  const confluenciaSell = prismaSell && fodaSell;
+
   return {
-    bull,
-    bear,
-    bullPercent: (bull / total) * 100,
-    bearPercent: (bear / total) * 100
+    trend: trendUp ? 'UP' : (trendDown ? 'DOWN' : 'NEUTRAL'),
+    noTradeZone,
+    bullPercent,
+    bearPercent,
+    confluenciaBuy,
+    confluenciaSell,
+    prismaBuy,
+    prismaSell,
+    fodaBuy,
+    fodaSell,
+    details: [
+      `Trend: ${trendUp ? 'UP' : (trendDown ? 'DOWN' : 'NEUTRAL')}`,
+      `NTZ: ${noTradeZone ? 'YES' : 'NO'}`,
+      `Prisma: ${prismaBuy ? 'BUY' : (prismaSell ? 'SELL' : 'NO')}`,
+      `Foda: ${fodaBuy ? 'BUY' : (fodaSell ? 'SELL' : 'NO')}`
+    ]
   };
 }
 
-// ── VOTING ENGINE: Replaced with 100% Power Strategy ────────
-export function votingEngine(candles: CandleData[]): { signal: 'CALL' | 'PUT' | null; votes: number; details: string[]; power: PowerStats } {
-  const power = calculatePower(candles);
-  const details = [
-    `BULL: ${power.bullPercent.toFixed(1)}%`,
-    `BEAR: ${power.bearPercent.toFixed(1)}%`
-  ];
+export function votingEngine(candles: CandleData[]): {
+  signal: 'CALL' | 'PUT' | null;
+  votes: number;
+  details: string[];
+  power: { bullPercent: number; bearPercent: number }
+} {
+  const logic = getUltraLogic(candles);
+  if (!logic) return { signal: null, votes: 0, details: [], power: { bullPercent: 50, bearPercent: 50 } };
 
-  if (power.bullPercent >= 63) return { signal: 'CALL', votes: 1, details, power };
-  if (power.bearPercent >= 63) return { signal: 'PUT', votes: 1, details, power };
+  const power = { bullPercent: logic.bullPercent, bearPercent: logic.bearPercent };
 
-  return { signal: null, votes: 0, details, power };
+  if (logic.confluenciaBuy) return { signal: 'CALL', votes: 2, details: logic.details, power };
+  if (logic.confluenciaSell) return { signal: 'PUT', votes: 2, details: logic.details, power };
+
+  return { signal: null, votes: 0, details: logic.details, power };
 }
 
 // ── FORCE CANDLE DETECTION ──────────────────────────────────
