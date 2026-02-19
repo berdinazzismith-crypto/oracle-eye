@@ -12,6 +12,7 @@ export type CandleData = {
   power: number;
   timestamp: number;
   pixelDelta: number; // volume sintético
+  indicatorTrend?: 'UP' | 'DOWN' | 'NEUTRAL';
 };
 
 // ── TRAP DETECTION ──────────────────────────────────────────
@@ -97,13 +98,16 @@ export function getUltraLogic(candles: CandleData[]) {
   const curr = candles[i];
   const prev = candles[i - 1];
 
-  // TMA, SMA, EMA directions
-  const tmaUp = tma[i] > tma[i - 1];
-  const smaUp = sma[i] > sma[i - 1];
-  const emaUp = ema[i] > ema[i - 1];
+  // Vision override if available
+  const visionTrend = curr.indicatorTrend;
 
-  const trendUp = tmaUp && smaUp && emaUp;
-  const trendDown = !tmaUp && !smaUp && !emaUp;
+  // TMA, SMA, EMA directions
+  const tmaUp = visionTrend ? visionTrend === 'UP' : tma[i] > tma[i - 1];
+  const smaUp = visionTrend ? visionTrend === 'UP' : sma[i] > sma[i - 1];
+  const emaUp = visionTrend ? visionTrend === 'UP' : ema[i] > ema[i - 1];
+
+  const trendUp = visionTrend === 'UP' || (tmaUp && smaUp && emaUp);
+  const trendDown = visionTrend === 'DOWN' || (!tmaUp && !smaUp && !emaUp);
 
   // Candle data
   const range = curr.high - curr.low || 0.0001;

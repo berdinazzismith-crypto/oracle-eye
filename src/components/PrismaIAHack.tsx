@@ -42,37 +42,44 @@ export default function PrismaIAHack() {
 
   // ── NEWS FETCH ──
 
-  // ── ORACLE ENGINE (enhanced) ──
+  // ── ORACLE ENGINE (enhanced with indicator detection) ──
   const oracle = useCallback((frame: ImageData, width: number, height: number): Omit<CandleData, 'timestamp'> => {
     let green = 0, red = 0;
-    let bodyTopG = 0, bodyBotR = 0;
-    let wickTopPx = 0, wickBotPx = 0;
+    let indicatorGreen = 0, indicatorRed = 0;
+
     const mid = Math.floor(width / 2);
     const scanY = Math.floor(height * 0.1);
     const scanH = Math.floor(height * 0.8);
 
     // Main scan
     for (let y = scanY; y < scanY + scanH; y++) {
-      for (let x = mid - 2; x <= mid + 2; x++) {
+      for (let x = 0; x < width; x++) {
         const idx = (y * width + x) * 4;
         const r = frame.data[idx], g = frame.data[idx + 1], b = frame.data[idx + 2];
-        if (g > r * 1.4 && g > b * 1.2) green++;
-        if (r > g * 1.6 && r > b * 1.6) red++;
-        // Wick detection
-        if (y < scanY + 5) wickTopPx += (r > 200 || g > 200) ? 1 : 0;
-        if (y > scanY + scanH - 5) wickBotPx += (r > 200 || g > 200) ? 1 : 0;
-        // Body zones
-        if (y > scanY + 10 && y < scanY + scanH - 10) {
-          if (g > r * 1.3) bodyTopG++;
-          if (r > g * 1.3) bodyBotR++;
+
+        // Candle scanning (focused on center)
+        if (x >= mid - 10 && x <= mid + 10) {
+          if (g > r * 1.4 && g > b * 1.2) green++;
+          if (r > g * 1.6 && r > b * 1.6) red++;
         }
+
+        // Indicator scanning (full width scan for Moving Average lines)
+        // Green: #00CC00 (R:0, G:204, B:0)
+        if (g > 150 && r < 100 && b < 100) indicatorGreen++;
+        // Red: #CC0000 (R:204, G:0, B:0)
+        if (r > 150 && g < 100 && b < 100) indicatorRed++;
       }
     }
 
-    // Volume sintético: pixel delta com frame anterior
+    // Determine Trend from Vision
+    let indicatorTrend: 'UP' | 'DOWN' | 'NEUTRAL' = 'NEUTRAL';
+    if (indicatorGreen > indicatorRed * 1.5) indicatorTrend = 'UP';
+    if (indicatorRed > indicatorGreen * 1.5) indicatorTrend = 'DOWN';
+
+    // Volume sintético
     let pixelDelta = 0;
     if (prevFrameRef.current && prevFrameRef.current.data.length === frame.data.length) {
-      const step = 16; // sample every 16th pixel
+      const step = 16;
       for (let i = 0; i < frame.data.length; i += step * 4) {
         pixelDelta += Math.abs(frame.data[i] - prevFrameRef.current.data[i]);
         pixelDelta += Math.abs(frame.data[i + 1] - prevFrameRef.current.data[i + 1]);
@@ -83,8 +90,6 @@ export default function PrismaIAHack() {
     const total = green + red || 1;
     const power = (Math.abs(green - red) / total) * 100;
 
-    // Micro-struct: OHLC simulado via pixel distribution
-    const rangeSimulated = scanH;
     const openSim = scanY + scanH * 0.5;
     const closeSim = green > red ? openSim - power * 0.3 : openSim + power * 0.3;
     const highSim = scanY;
@@ -100,6 +105,7 @@ export default function PrismaIAHack() {
       close: closeSim,
       high: highSim,
       low: lowSim,
+      indicatorTrend
     };
   }, []);
 
@@ -125,7 +131,8 @@ export default function PrismaIAHack() {
     });
 
     if (candleData.power > 20) {
-      addLog(`${candleData.color} | F:${candleData.power.toFixed(0)}% | ΔV:${candleData.pixelDelta.toFixed(0)}`, 'vision');
+      const trendStr = candleData.indicatorTrend === 'UP' ? '📈 TENDÊNCIA ALTA' : candleData.indicatorTrend === 'DOWN' ? '📉 TENDÊNCIA BAIXA' : '↔ NEUTRO';
+      addLog(`${candleData.color} | ${trendStr} | F:${candleData.power.toFixed(0)}%`, 'vision');
     }
   }, [oracle, addLog]);
 
